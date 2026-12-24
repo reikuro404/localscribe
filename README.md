@@ -1,18 +1,30 @@
 # LocalScribe
 
-Personal transcription app: files, links, playlists or your microphone; speaker labels; summaries, questions and translation; export to text, Word, PDF, SRT, VTT and CSV.
+Turn recordings into text on your own computer, using Groq's free tier for the transcription.
 
-## On Windows
-Unzip `LocalScribe-Windows.zip`, run `install.bat`, then open LocalScribe from the desktop.
-From source: install Python, ffmpeg and yt-dlp, then run `start.bat`.
+![A transcript with speaker names and timestamps (sample text)](docs/screenshot.png)
 
-Add a free key from console.groq.com in Settings. It is saved once, in `%APPDATA%\LocalScribe`.
+## What it does
 
-## Online (Render)
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/reikuro404/localscribe)
+- Transcribes audio and video files, links (including playlists) and microphone recordings, several at a time
+- Labels speakers, and lets you edit, search, and find and replace
+- Summarizes, translates and answers questions about a recording
+- Exports to text, Word, PDF, SRT, VTT and CSV, and adds subtitles to videos
+- Keeps your library in your browser, with backup and restore
 
-Then set `APP_PASSWORD` (8+ characters) and `GROQ_API_KEY`.
-Sign in with any user name and that password.
+## Run it on Windows
 
-Limits of a free web host: it sleeps when idle, YouTube often blocks downloads from data centres,
-and speaker labels and subtitle burning may run out of memory. The library stays in each browser.
+1. Install [Python](https://www.python.org/downloads/), [ffmpeg](https://ffmpeg.org/download.html) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+2. For speaker labels, also run `pip install numpy sherpa-onnx`.
+3. Download this repository (**Code > Download ZIP**), extract it and run `start.bat`.
+4. Create a free key at [console.groq.com](https://console.groq.com) and paste it in **Settings**. You only do this once.
+
+## Put it online
+
+[Set it up on Render](https://render.com/deploy?repo=https://github.com/reikuro404/localscribe), then enter a password of 8 characters or more (`APP_PASSWORD`) and your Groq key (`GROQ_API_KEY`). Sign in with any user name and that password.
+
+A free web host sleeps when unused and may run out of memory on speaker labels or video subtitles. YouTube often blocks downloads from hosting companies.
+
+## Privacy
+
+Audio is sent to Groq for transcription, and transcript text is sent there for summaries, translations and questions. Speaker detection runs on the computer running the app.
