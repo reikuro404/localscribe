@@ -1,4 +1,0 @@
-numpy
-sherpa-onnx
-yt-dlp[default]
-deno

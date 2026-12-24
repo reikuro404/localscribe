@@ -20,11 +20,9 @@ Turn recordings into text on your own computer, using Groq's free tier for the t
 
 To run from source instead, install Python, ffmpeg and yt-dlp (plus `pip install numpy sherpa-onnx` for speaker labels) and run `start.bat`.
 
-## Put it online
+## Develop
 
-[Set it up on Render](https://render.com/deploy?repo=https://github.com/reikuro404/localscribe), then enter a password of 8 characters or more (`APP_PASSWORD`) and your Groq key (`GROQ_API_KEY`). Sign in with any user name and that password.
-
-A free web host sleeps when unused and may run out of memory on speaker labels or video subtitles. YouTube often blocks downloads from hosting companies.
+`python test.py` checks the server (needs ffmpeg). `python build.py` makes the Windows zip in `release/` (needs `pip install pyinstaller numpy sherpa-onnx`).
 
 ## Privacy
 

@@ -1,5 +1,5 @@
 """LocalScribe: personal transcription app. Run: python app.py  (needs ffmpeg and yt-dlp on PATH)."""
-import base64, hmac, io, json, os, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, uuid
+import base64, io, json, os, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, uuid
 import urllib.error, urllib.request, wave, webbrowser, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,10 +10,6 @@ from xml.sax.saxutils import escape
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))  # the .exe unpacks itself to _MEIPASS
 DATA = Path(os.environ.get("APPDATA") or Path.home() / ".config") / "LocalScribe"
 KEY_FILE = DATA / "groq_key.txt"
-# set PUBLIC=1 when running on a web host: then a password is required
-PUBLIC = os.environ.get("PUBLIC") == "1"
-PASSWORD = os.environ.get("APP_PASSWORD", "")
-MAX_UPLOAD = 500 * 1024 * 1024  # web host only
 API = "https://api.groq.com/openai/v1/"
 PORT = int(os.environ.get("PORT") or 8765)
 CHUNK = 600  # seconds; 10 min of 48 kbps mono mp3 is ~3.6 MB, well under the 25 MB limit
@@ -27,7 +23,7 @@ class Fail(Exception):
 
 
 def groq_key():
-    return os.environ.get("GROQ_API_KEY") or (KEY_FILE.read_text().strip() if KEY_FILE.exists() else "")
+    return KEY_FILE.read_text().strip() if KEY_FILE.exists() else ""
 
 
 def api(path, body, content_type):
@@ -80,15 +76,20 @@ def transcribe_chunk(path, lang, words=""):
                     time.sleep(wait)
 
 
-def run(cmd):
-    p = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+def run(cmd, error=None, cwd=None):
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if p.returncode:
-        raise Fail(f"{cmd[0]} failed: {p.stderr.strip()[-400:]}")
+        raise Fail(f"{error or cmd[0] + ' failed'}: {p.stderr.strip()[-400:]}")
+    return p.stdout
+
+
+def check_link(url):
+    if urlparse(url).scheme not in ("http", "https"):
+        raise Fail("Paste a link starting with http:// or https://")
 
 
 def download(url, folder):
-    if urlparse(url).scheme not in ("http", "https"):
-        raise Fail("Paste a link starting with http:// or https://")
+    check_link(url)
     run(["yt-dlp", "--no-playlist", "-f", "bestaudio/best", "-o", str(folder / "source.%(ext)s"),
          "--print-to-file", "%(title)s", str(folder / "title.txt"), "--", url])
     found = list(folder.glob("source.*"))
@@ -154,7 +155,7 @@ def ai(task, text, language, question=""):
     parts = list(split_text(text))
     if len(parts) > 1:  # too long for one request on the free tier: take notes first
         text = "\n".join(chat("Write brief notes on this part, in its own language.", p) for p in parts)
-    return chat(ask, text[:12000])
+    return chat(ask, text[:12000])  # shortcut: very long notes are cut off, summarize them again if it matters
 
 
 def docx(text):
@@ -192,13 +193,8 @@ def bundle(files, as_docx):
 
 
 def playlist(url):
-    if urlparse(url).scheme not in ("http", "https"):
-        raise Fail("Paste a link starting with http:// or https://")
-    p = subprocess.run(["yt-dlp", "--flat-playlist", "--playlist-end", "50", "-J", "--", url],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if p.returncode:
-        raise Fail(f"Could not read that link: {p.stderr.strip()[-300:]}")
-    info = json.loads(p.stdout)
+    check_link(url)
+    info = json.loads(run(["yt-dlp", "--flat-playlist", "--playlist-end", "50", "-J", "--", url], "Could not read that link"))
     return [e["url"] for e in info["entries"] if e.get("url")] if "entries" in info else [url]
 
 
@@ -253,16 +249,15 @@ def speakers(source, folder, count):
 def burn(video, srt, folder):
     (folder / "subs.srt").write_text(srt, encoding="utf-8")
     # relative names keep Windows drive letters out of the ffmpeg filter
-    p = subprocess.run(["ffmpeg", "-y", "-protocol_whitelist", "file,pipe", "-i", video.name, "-vf", "subtitles=subs.srt",
-                        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "out.mp4"],
-                       cwd=folder, capture_output=True, text=True, errors="replace")
-    if p.returncode:
-        raise Fail(f"Could not add subtitles. Choose a video file. {p.stderr.strip()[-300:]}")
+    run(["ffmpeg", "-y", "-protocol_whitelist", "file,pipe", "-i", video.name, "-vf", "subtitles=subs.srt",
+         "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "out.mp4"],
+        "Could not add subtitles. Choose a video file", cwd=folder)
     return folder / "out.mp4"
 
 
-ICONS = {"/icon-192.png": "image/png", "/icon-512.png": "image/png",
-         "/manifest.webmanifest": "application/manifest+json", "/extra.js": "text/javascript; charset=utf-8"}
+FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
+         "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+         "/icon-192.png": ("icon-192.png", "image/png"), "/icon-512.png": ("icon-512.png", "image/png")}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -277,23 +272,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def local(self):
         # blocks other websites from reaching this server through your browser
-        return PUBLIC or self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
-
-    def signed_in(self):
-        if not PUBLIC:
-            return True
-        try:
-            given = base64.b64decode(self.headers.get("Authorization", "")[6:]).split(b":", 1)[1]
-        except Exception:
-            given = b""
-        if hmac.compare_digest(given, PASSWORD.encode()):
-            return True
-        time.sleep(1)  # slows down password guessing
-        self.send_response(401)
-        self.send_header("WWW-Authenticate", 'Basic realm="LocalScribe"')
-        self.send_header("Content-Length", "0")
-        self.end_headers()
-        return False
+        return self.headers.get("Host") in (f"127.0.0.1:{PORT}", f"localhost:{PORT}")
 
     def body_to(self, path, length):
         with path.open("wb") as f:
@@ -303,27 +282,20 @@ class Handler(BaseHTTPRequestHandler):
         return path
 
     def do_GET(self):
-        if not self.signed_in():
-            return
         if self.local() and self.path == "/status":
-            return self.send({"hasKey": bool(groq_key()), "public": PUBLIC})
-        if self.local() and self.path in ICONS:
-            return self.send((HERE / self.path[1:]).read_bytes(), ICONS[self.path])
-        if not self.local() or self.path != "/":
+            return self.send({"hasKey": bool(groq_key())})
+        if not self.local() or self.path not in FILES:
             return self.send({"error": "not found"}, status=404)
-        self.send((HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+        name, ctype = FILES[self.path]
+        self.send((HERE / "web" / name).read_bytes(), ctype)
 
     def do_POST(self):
-        if not self.signed_in():
-            return
         # a custom header cannot be sent cross-site without permission, which we never grant
         if not self.local() or not self.headers.get("X-App"):
             return self.send({"error": "forbidden"}, status=403)
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         length = int(self.headers.get("Content-Length") or 0)
-        if PUBLIC and length > MAX_UPLOAD:
-            return self.send({"error": "That file is too large for the web version."}, status=413)
         try:
             if url.path == "/transcribe":
                 with tempfile.TemporaryDirectory() as tmp:
@@ -355,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
                         shutil.copyfileobj(f, self.wfile)
                 return
             data = json.loads(self.rfile.read(length) or b"{}")
-            if url.path == "/key" and not PUBLIC:
+            if url.path == "/key":
                 DATA.mkdir(parents=True, exist_ok=True)
                 KEY_FILE.write_text(data["key"].strip())
                 self.send({"ok": True})
@@ -371,27 +343,21 @@ class Handler(BaseHTTPRequestHandler):
                 self.send({"error": "not found"}, status=404)
         except Fail as e:
             self.send({"error": str(e)}, status=400)
+        except urllib.error.URLError as e:
+            self.send({"error": f"Could not reach the internet. Check your connection and click Try again. ({e.reason})"}, status=502)
         except Exception as e:
             self.send({"error": f"{type(e).__name__}: {e}"}, status=500)
 
 
 if __name__ == "__main__":
     os.environ["PATH"] = str(HERE) + os.pathsep + os.environ["PATH"]  # ffmpeg and yt-dlp inside the .exe
-    old = Path(__file__).parent / "groq_key.txt"  # where the first version saved it
-    if old.exists() and not KEY_FILE.exists():
-        DATA.mkdir(parents=True, exist_ok=True)
-        shutil.move(old, KEY_FILE)
     address = f"http://127.0.0.1:{PORT}"
-    if PUBLIC and len(PASSWORD) < 8:
-        sys.exit("Set APP_PASSWORD (8 characters or more) before putting this online.")
-    if not PUBLIC:
-        with socket.socket() as probe:
-            if probe.connect_ex(("127.0.0.1", PORT)) == 0:  # already running: just show it
-                webbrowser.open(address)
-                sys.exit()
+    with socket.socket() as probe:
+        if probe.connect_ex(("127.0.0.1", PORT)) == 0:  # already running: just show it
+            webbrowser.open(address)
+            sys.exit()
     ThreadingHTTPServer.allow_reuse_address = False  # otherwise Windows lets a second copy share the port
-    server = ThreadingHTTPServer(("0.0.0.0" if PUBLIC else "127.0.0.1", PORT), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     print(f"LocalScribe is running at {address}  (close this window to stop)", flush=True)
-    if not PUBLIC:
-        webbrowser.open(address)
+    webbrowser.open(address)
     server.serve_forever()

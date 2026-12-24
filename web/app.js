@@ -1,232 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LocalScribe</title>
-<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
-<link rel="icon" href="/icon-192.png">
-<meta name="theme-color" content="#1f5c45">
-<style>
-:root {
-  --paper: #fff; --rail: #f2f3f1; --ink: #1b1e1c; --muted: #636a65; --line: #dcdfda;
-  --pine: #1f5c45; --pine-dark: #164433; --mark: #ffe680; --bad: #9d2f20;
-  --ui: "Segoe UI", system-ui, sans-serif; --read: Cambria, Georgia, serif;
-}
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; font: 14px/1.5 var(--ui); color: var(--ink); background: var(--paper); height: 100vh; display: grid; grid-template: "rail main" minmax(0, 1fr) "dock dock" auto / 300px minmax(0, 1fr); }
-button, input, select, textarea { font: inherit; color: inherit; }
-button, select { background: var(--paper); border: 1px solid var(--line); border-radius: 5px; padding: 5px 12px; cursor: pointer; }
-button:hover:not(:disabled), select:hover { border-color: var(--muted); }
-button:disabled { opacity: .45; cursor: default; }
-input[type=text], input[type=password], input[type=search], input[type=number], textarea { border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; background: var(--paper); }
-:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
-input[type=checkbox] { accent-color: var(--pine); }
-.primary { background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 600; }
-.primary:hover:not(:disabled) { background: var(--pine-dark); border-color: var(--pine-dark); }
-.danger { color: var(--bad); }
-h1, h2 { margin: 0; font-weight: 600; }
-
-aside { grid-area: rail; background: var(--rail); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-.brand { display: flex; justify-content: space-between; align-items: center; padding: 16px; }
-.brand h1 { font-size: 17px; }
-.tools { padding: 0 16px 12px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
-#list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
-#list li { display: flex; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: flex-start; }
-#list li.current { background: var(--paper); box-shadow: inset 3px 0 var(--pine); }
-#list input { margin-top: 4px; }
-#list .open { border: 0; background: none; padding: 0; text-align: left; flex: 1; min-width: 0; }
-.name { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
-.sub { display: block; color: var(--muted); font-size: 12px; }
-.sub.failed { color: var(--bad); }
-.empty { padding: 16px; color: var(--muted); }
-#batch { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-#batch span { width: 100%; color: var(--muted); }
-
-main { grid-area: main; overflow-y: auto; padding: 32px 40px 64px; }
-.page { max-width: 780px; margin: 0 auto; }
-#add h2 { font: 400 30px/1.2 var(--read); margin-bottom: 20px; }
-#drop { display: block; border: 1px dashed #aab1aa; border-radius: 8px; padding: 44px 20px; text-align: center; cursor: pointer; background: var(--rail); }
-#drop:focus-within { outline: 2px solid var(--pine); }
-#drop.over { border-color: var(--pine); background: #e7efe9; }
-#drop strong { display: block; font-size: 16px; }
-#drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-#links { width: 100%; margin: 16px 0; resize: vertical; }
-.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.spread { justify-content: space-between; }
-
-#title { font: 400 28px/1.25 var(--read); border: 0; border-bottom: 1px solid transparent; width: 100%; padding: 0 0 4px; background: none; }
-#title:hover, #title:focus { border-bottom-color: var(--line); }
-#meta { color: var(--muted); margin: 4px 0 20px; }
-.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
-.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 0; color: var(--muted); }
-.tabs button[aria-selected=true] { border-bottom-color: var(--pine); color: var(--ink); font-weight: 600; }
-.bar { margin-bottom: 18px; }
-.bar input[type=search], .bar input[type=text] { width: 160px; }
-.seg { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 5px 0; }
-.seg button { border: 0; background: none; padding: 3px 0; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; align-self: start; }
-.seg button:hover { color: var(--pine); text-decoration: underline; }
-.seg p, #prose { font: 18px/1.65 var(--read); margin: 0; }
-.seg p span { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.seg.on p span { background: var(--mark); }
-.seg.on button { color: var(--ink); font-weight: 600; }
-.plain .seg { grid-template-columns: minmax(0, 1fr); }
-.plain .seg button { display: none; }
-#prose { white-space: pre-wrap; }
-.note { color: var(--muted); }
-.who { border: 0; background: none; padding: 0; margin-top: 8px; color: var(--pine); font-weight: 600; grid-column: 2; justify-self: start; }
-.seg .who { text-align: left; font-size: 13px; }
-.plain .seg .who { display: block; grid-column: 1; }
-#words, #question { flex: 1; min-width: 220px; }
-#aiBar #question { width: auto; }
-dialog hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
-.bad { color: var(--bad); }
-
-#dock { grid-area: dock; border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 10px; align-items: center; background: var(--rail); }
-#player { flex: 1; height: 38px; min-width: 0; }
-
-#toast { position: fixed; right: 20px; bottom: 80px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 6px; max-width: 360px; }
-dialog { border: 1px solid var(--line); border-radius: 8px; padding: 24px; width: min(440px, 92vw); color: var(--ink); }
-dialog::backdrop { background: rgb(0 0 0 / .35); }
-dialog input { width: 100%; margin: 12px 0; }
-
-@media (max-width: 760px) {
-  body { height: auto; grid-template: "rail" auto "main" auto "dock" auto / minmax(0, 1fr); }
-  #list { max-height: 35vh; }
-  main { padding: 20px 16px; }
-  #dock { position: sticky; bottom: 0; flex-wrap: wrap; }
-}
-@media print {
-  body { display: block; height: auto; }
-  aside, #dock, #toast, .tabs, .bar, #meta, .actions { display: none !important; }
-  main { overflow: visible; padding: 0; }
-}
-</style>
-</head>
-<body>
-
-<aside>
-  <div class="brand"><h1>LocalScribe</h1><button id="settings">Settings</button></div>
-  <div class="tools">
-    <button class="primary" id="new">New transcription</button>
-    <input type="search" id="libSearch" placeholder="Search all transcripts" aria-label="Search all transcripts">
-  </div>
-  <ul id="list"></ul>
-  <div id="batch" hidden>
-    <span id="picked"></span>
-    <select id="batchFormat" aria-label="Format for selected">
-      <option value="txt">Text</option><option value="docx">Word</option><option value="srt">SRT</option><option value="vtt">VTT</option><option value="csv">CSV</option>
-    </select>
-    <button id="batchExport">Download zip</button>
-    <button id="batchDelete" class="danger">Delete</button>
-    <button id="selectAll">Select all</button>
-  </div>
-</aside>
-
-<main>
-  <section id="add" class="page">
-    <h2>Add recordings</h2>
-    <label id="drop">
-      <strong>Drop audio or video files here</strong>
-      <span class="note">or click to choose. You can pick many at once.</span>
-      <input type="file" id="files" accept="audio/*,video/*,.mkv,.opus,.amr" multiple>
-    </label>
-    <textarea id="links" rows="3" placeholder="Or paste YouTube and other video links, one per line" aria-label="Video links, one per line"></textarea>
-    <div class="row bar"><input type="text" id="words" placeholder="Names and unusual words to spell correctly, separated by commas" aria-label="Names and unusual words" maxlength="600"></div>
-    <div class="row bar">
-      <button id="record">Record from microphone</button>
-      <label class="row"><input type="checkbox" id="whole"> Add every video in playlist links</label>
-    </div>
-    <div class="row spread">
-      <label>Spoken language
-        <select id="lang">
-          <option value="">Detect automatically</option><option value="en">English</option><option value="ur">Urdu</option>
-          <option value="hi">Hindi</option><option value="pa">Punjabi</option><option value="ar">Arabic</option>
-          <option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option>
-          <option value="tr">Turkish</option><option value="zh">Chinese</option>
-        </select>
-      </label>
-      <button class="primary" id="addLinks">Transcribe links</button>
-    </div>
-  </section>
-
-  <section id="doc" class="page" hidden>
-    <input type="text" id="title" aria-label="Title" dir="auto">
-    <div id="meta"></div>
-
-    <div id="pending" hidden>
-      <p id="pendingText" role="status"></p>
-      <div class="row actions"><button id="retry" class="primary">Try again</button><button id="drop1" class="danger">Delete</button></div>
-    </div>
-
-    <div id="ready">
-      <div class="tabs" role="tablist">
-        <button role="tab" data-tab="transcript">Transcript</button>
-        <button role="tab" data-tab="summary">Summary</button>
-        <button role="tab" data-tab="translation">Translation</button>
-        <button role="tab" data-tab="ask">Ask</button>
-      </div>
-      <div class="row spread bar">
-        <div class="row">
-          <button id="copy">Copy</button>
-          <select id="export" aria-label="Download as">
-            <option value="">Download as</option><option value="txt">Text</option><option value="docx">Word</option><option value="pdf">PDF</option>
-            <option value="srt">SRT subtitles</option><option value="vtt">VTT subtitles</option><option value="csv">CSV</option>
-          </select>
-          <button id="delete" class="danger">Delete</button>
-        </div>
-        <label class="row" id="timesLabel"><input type="checkbox" id="times" checked> Show timestamps</label>
-      </div>
-      <div class="row bar" id="findBar">
-        <input type="search" id="find" placeholder="Find" aria-label="Find in transcript">
-        <input type="text" id="replace" placeholder="Replace with" aria-label="Replace with">
-        <button id="replaceAll">Replace all</button>
-      </div>
-      <div class="row bar" id="tools">
-        <button id="who">Identify speakers</button>
-        <label>People <input type="number" id="count" min="1" max="20" placeholder="auto" style="width:72px"></label>
-        <label>Subtitle length
-          <select id="cue"><option value="0">As spoken</option><option value="42">42 characters</option><option value="32">32 characters</option><option value="20">20 characters</option></select>
-        </label>
-        <button id="burn">Add subtitles to a video</button>
-        <input type="file" id="video" accept="video/*,.mkv" hidden>
-      </div>
-      <div id="segments"></div>
-      <div id="aiBar" class="row bar">
-        <select id="target" aria-label="Translate into"><option>English</option><option>Urdu</option><option>Arabic</option><option>Hindi</option><option>Punjabi</option><option>Spanish</option><option>French</option><option>German</option></select>
-        <input type="text" id="question" placeholder="Ask about this recording" aria-label="Your question">
-        <button id="run" class="primary"></button>
-      </div>
-      <div id="prose" dir="auto"></div>
-    </div>
-  </section>
-</main>
-
-<div id="dock" hidden>
-  <button id="back">Back 5s</button>
-  <audio id="player" controls></audio>
-  <button id="fwd">Forward 5s</button>
-  <select id="speed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-</div>
-
-<div id="toast" role="status" hidden></div>
-
-<dialog id="dialog">
-  <div id="keyBox">
-    <h2>Groq API key</h2>
-    <p class="note">Create a free key at console.groq.com. You only need to save it once.</p>
-    <input type="password" id="key" placeholder="gsk_..." aria-label="API key">
-    <button class="primary" id="saveKey">Save key</button>
-    <hr>
-  </div>
-  <h2>Backup</h2>
-  <p class="note">Save your whole library, with audio, to one file.</p>
-  <div class="row"><button id="backup">Download backup</button><button id="restore">Restore a backup</button><button id="closeDialog">Close</button></div>
-  <input type="file" id="backupFile" accept=".jsonl" hidden>
-</dialog>
-
-<script>
 const $ = id => document.getElementById(id);
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
 let items = [], current = null, tab = 'transcript', audioUrl = null;
@@ -578,21 +349,129 @@ setInterval(() => { if (working.size) { renderList(); if (current?.status === 'w
 (async () => {
   items = (await store('getAll')).sort((a, b) => b.created - a.created);
   for (const i of items) if (i.status === 'working' || i.status === 'elsewhere') i.status = 'queued';
-  // bring over the transcript saved by the first version
-  const old = JSON.parse(localStorage.getItem('last') || 'null');
-  if (old?.length) {
-    const item = { id: crypto.randomUUID(), created: Date.now(), name: 'Earlier transcript', status: 'done', lang: '', segs: old };
-    items.unshift(item);
-    await save(item);
-    localStorage.removeItem('last');
-  }
   renderList();
   pump();
   const status = await (await fetch('/status')).json();
-  $('keyBox').hidden = status.public;
-  if (!status.hasKey && !status.public) $('dialog').showModal();
+  if (!status.hasKey) $('dialog').showModal();
 })().catch(e => toast('Could not load your library: ' + e.message));
-</script>
-<script src="/extra.js"></script>
-</body>
-</html>
+
+/* words to spell correctly are remembered */
+$('words').value = localStorage.getItem('words') || '';
+$('words').onchange = () => localStorage.setItem('words', $('words').value);
+navigator.storage?.persist?.();  // ask the browser not to clear the library when disk runs low
+
+/* microphone */
+let recorder, recordTimer;
+$('record').onclick = async () => {
+  if (recorder) return recorder.stop();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [], started = Date.now();
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+      clearInterval(recordTimer);
+      stream.getTracks().forEach(t => t.stop());
+      const name = 'Recording ' + new Date(started).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/:/g, '.');
+      enqueue([new File(chunks, name + '.webm', { type: recorder.mimeType })]);
+      recorder = null;
+      $('record').textContent = 'Record from microphone';
+      $('record').className = '';
+    };
+    recorder.start(1000);
+    $('record').className = 'danger';
+    const tick = () => $('record').textContent = `Stop recording (${clock((Date.now() - started) / 1000)})`;
+    tick();
+    recordTimer = setInterval(tick, 1000);
+  } catch { recorder = null; toast('Could not use the microphone. Allow it in the browser and try again.'); }
+};
+addEventListener('beforeunload', e => { if (recorder) e.preventDefault(); });
+
+/* speaker labels: match each line to the person who talks most during it */
+$('who').onclick = async () => {
+  const item = current;
+  if (!item.audio) return toast('This transcript has no saved audio.');
+  $('who').disabled = true;
+  $('who').textContent = 'Listening for speakers...';
+  toast('This runs on your computer and can take several minutes. The first time also downloads about 45 MB.');
+  try {
+    const { turns } = await (await post('/speakers?count=' + (+$('count').value || 0), item.audio)).json();
+    const order = [...new Set(turns.map(t => t.speaker))];
+    for (const s of item.segs) {
+      const talk = {};
+      for (const t of turns) {
+        const overlap = Math.min(s.end, t.end) - Math.max(s.start, t.start);
+        if (overlap > 0) talk[t.speaker] = (talk[t.speaker] || 0) + overlap;
+      }
+      const best = Object.keys(talk).sort((a, b) => talk[b] - talk[a])[0];
+      if (best === undefined) delete s.speaker; else s.speaker = order.indexOf(+best);
+    }
+    delete item.speakers;
+    await save(item);
+    if (item === current) renderTranscript();
+    toast(`Found ${order.length} ${order.length === 1 ? 'speaker' : 'speakers'} in "${item.name}". Click a name to rename it.`);
+  } catch (e) { toast(e.message); }
+  $('who').disabled = false;
+  $('who').textContent = 'Identify speakers';
+};
+
+/* burn subtitles into a video */
+$('burn').onclick = () => $('video').click();
+$('video').onchange = async () => {
+  const file = $('video').files[0], item = current;
+  $('video').value = '';
+  if (!file) return;
+  $('burn').disabled = true;
+  $('burn').textContent = 'Adding subtitles...';
+  toast('This can take longer than the video itself on a slow computer.');
+  try {
+    const body = new Blob([JSON.stringify(builders.srt(item)) + '\n', file]);
+    download(await (await post('/burn', body)).blob(), `${item.name} (subtitled).mp4`);
+  } catch (e) { toast(e.message); }
+  $('burn').disabled = false;
+  $('burn').textContent = 'Add subtitles to a video';
+};
+
+/* backup: one recording per line, so large libraries never become one giant string */
+const asDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+$('backup').onclick = async () => {
+  const done = items.filter(i => i.status === 'done');
+  if (!done.length) return toast('There is nothing to back up yet.');
+  const lines = [];
+  for (const item of done) lines.push(new Blob([JSON.stringify({ ...item, audio: item.audio ? await asDataUrl(item.audio) : null }) + '\n']));
+  download(new Blob(lines), `localscribe-backup-${new Date().toISOString().slice(0, 10)}.jsonl`);
+};
+async function restoreLine(line) {
+  const item = JSON.parse(line);
+  if (typeof item.id !== 'string' || !Array.isArray(item.segs)) throw new Error('bad line');
+  if (items.some(i => i.id === item.id)) return 0;
+  item.audio = item.audio?.startsWith('data:') ? await (await fetch(item.audio)).blob() : undefined;
+  item.status = 'done';
+  items.push(item);
+  await save(item);
+  return 1;
+}
+$('restore').onclick = () => $('backupFile').click();
+$('backupFile').onchange = async () => {
+  const file = $('backupFile').files[0];
+  $('backupFile').value = '';
+  if (!file) return;
+  let pieces = [], added = 0;
+  try {
+    const reader = file.stream().pipeThrough(new TextDecoderStream()).getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const split = value.split('\n');
+      pieces.push(split[0]);
+      for (const next of split.slice(1)) {
+        added += await restoreLine(pieces.join(''));
+        pieces = [next];
+      }
+    }
+    if (pieces.join('').trim()) added += await restoreLine(pieces.join(''));
+    toast(`Restored ${added} ${added === 1 ? 'recording' : 'recordings'}.`);
+  } catch { toast(`That is not a LocalScribe backup file. Restored ${added}.`); }
+  items.sort((a, b) => b.created - a.created);
+  renderList();
+};
