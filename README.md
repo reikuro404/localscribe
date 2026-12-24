@@ -12,12 +12,13 @@ Turn recordings into text on your own computer, using Groq's free tier for the t
 - Exports to text, Word, PDF, SRT, VTT and CSV, and adds subtitles to videos
 - Keeps your library in your browser, with backup and restore
 
-## Run it on Windows
+## Get it for Windows
 
-1. Install [Python](https://www.python.org/downloads/), [ffmpeg](https://ffmpeg.org/download.html) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
-2. For speaker labels, also run `pip install numpy sherpa-onnx`.
-3. Download this repository (**Code > Download ZIP**), extract it and run `start.bat`.
-4. Create a free key at [console.groq.com](https://console.groq.com) and paste it in **Settings**. You only do this once.
+1. [Download LocalScribe for Windows](https://github.com/reikuro404/localscribe/releases/latest/download/LocalScribe-Windows.zip) and extract it.
+2. Run `install.bat`, then open LocalScribe from your desktop.
+3. Create a free key at [console.groq.com](https://console.groq.com) and paste it in **Settings**. You only do this once.
+
+To run from source instead, install Python, ffmpeg and yt-dlp (plus `pip install numpy sherpa-onnx` for speaker labels) and run `start.bat`.
 
 ## Put it online
 
