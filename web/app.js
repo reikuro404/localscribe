@@ -335,7 +335,16 @@ addEventListener('keydown', e => {
 });
 
 /* settings */
-$('settings').onclick = () => $('dialog').showModal();
+function showKey(saved) {
+  $('keySaved').hidden = !saved;
+  $('keyForm').hidden = saved;
+  $('key').value = '';
+}
+$('settings').onclick = async () => {
+  showKey((await (await fetch('/status')).json()).hasKey);
+  $('dialog').showModal();
+};
+$('changeKey').onclick = () => { showKey(false); $('key').focus(); };
 $('closeDialog').onclick = () => $('dialog').close();
 $('question').onkeydown = e => { if (e.key === 'Enter' && !$('run').disabled) $('run').click(); };
 $('saveKey').onclick = async () => {

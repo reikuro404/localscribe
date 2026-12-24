@@ -119,9 +119,15 @@
 
 <dialog id="dialog">
       <h2>Groq API key</h2>
+    <div id="keySaved" hidden>
+      <p>Your key is saved. You don't need to enter it again.</p>
+      <button id="changeKey">Replace key</button>
+    </div>
+    <div id="keyForm">
     <p class="note">Create a free key at console.groq.com. You only need to save it once.</p>
-    <input type="password" id="key" placeholder="gsk_..." aria-label="API key">
+    <input type="password" id="key" placeholder="gsk_..." aria-label="API key" autocomplete="new-password">
     <button class="primary" id="saveKey">Save key</button>
+    </div>
     <hr>
   <h2>Backup</h2>
   <p class="note">Save your whole library, with audio, to one file.</p>
