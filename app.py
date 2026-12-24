@@ -77,7 +77,8 @@ def transcribe_chunk(path, lang, words=""):
 
 
 def run(cmd, error=None, cwd=None):
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if p.returncode:
         raise Fail(f"{error or cmd[0] + ' failed'}: {p.stderr.strip()[-400:]}")
     return p.stdout
@@ -261,6 +262,9 @@ FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/style.css": ("style.
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # the Windows app has no console to write to
+
     def send(self, body, ctype="application/json", status=200):
         if isinstance(body, dict):
             body = json.dumps(body).encode()
@@ -331,6 +335,9 @@ class Handler(BaseHTTPRequestHandler):
                 DATA.mkdir(parents=True, exist_ok=True)
                 KEY_FILE.write_text(data["key"].strip())
                 self.send({"ok": True})
+            elif url.path == "/quit":
+                self.send({"ok": True})
+                threading.Thread(target=self.server.shutdown).start()
             elif url.path == "/playlist":
                 self.send({"urls": playlist(data["url"])})
             elif url.path == "/ai":

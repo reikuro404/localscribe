@@ -346,6 +346,13 @@ $('settings').onclick = async () => {
 };
 $('changeKey').onclick = () => { showKey(false); $('key').focus(); };
 $('closeDialog').onclick = () => $('dialog').close();
+$('quit').onclick = async () => {
+  if (working.size && !confirm('A recording is still being transcribed. Quit anyway?')) return;
+  try {
+    await post('/quit');
+    document.body.replaceChildren(el('p', { textContent: 'LocalScribe has stopped. You can close this tab.', style: 'padding: 24px' }));
+  } catch (e) { toast(e.message); }
+};
 $('question').onkeydown = e => { if (e.key === 'Enter' && !$('run').disabled) $('run').click(); };
 $('saveKey').onclick = async () => {
   if (!$('key').value.trim()) return toast('Paste your key first.');

@@ -50,5 +50,5 @@ except urllib.error.HTTPError as e:
     assert "Check your connection" in json.load(e)["error"]
 else:
     raise AssertionError("offline request succeeded")
-server.shutdown()
+call("/quit", b"")  # the server stops itself
 print("ALL OK")

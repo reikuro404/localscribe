@@ -11,7 +11,7 @@ if ytdlp.stat().st_size < 1_000_000:
 version = subprocess.run([str(ffmpeg), "-version"], capture_output=True, text=True).stdout.split()[2].split("-")[0]
 
 with tempfile.TemporaryDirectory() as tmp:
-    subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--log-level", "WARN", "--name", "LocalScribe",
+    subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--noconsole", "--log-level", "WARN", "--name", "LocalScribe",
                     "--icon", str(here / "web/icon.ico"), "--distpath", f"{tmp}/dist", "--workpath", f"{tmp}/work",
                     "--specpath", tmp, "--add-data", f"{here / 'web'}:web", "--add-binary", f"{ffmpeg}:.",
                     "--add-binary", f"{ytdlp}:.", "--collect-all", "sherpa_onnx", str(here / "app.py")], check=True)
